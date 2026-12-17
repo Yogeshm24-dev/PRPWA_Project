@@ -1,0 +1,1030 @@
+<Window x:Class="LiveCamHost.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PRPWA Smart Waste AI — Industrial Control &amp; Serial Console"
+        Width="1480"
+        Height="920"
+        MinWidth="1120"
+        MinHeight="720"
+        Background="{StaticResource BgCanvasBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ==================== TOP GOOGLE INDUSTRIAL APP BAR ==================== -->
+        <Border Grid.Row="0"
+                Background="{StaticResource BgSurface1Brush}"
+                BorderBrush="{StaticResource BorderHairlineBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="22,11">
+            <StackPanel>
+                <!-- Header Row 1: Brand + Actions -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="28" Height="28" CornerRadius="7" Background="#1A73E8" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <TextBlock Text="AI" FontSize="12" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="PRPWA SMART WASTE AI" FontSize="16" FontWeight="Bold" Foreground="#E8EAED" />
+                            <TextBlock Text="{Binding EspSensorText}"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{StaticResource BgTerminalBrush}" BorderBrush="#343B48" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Simple View"
+                                        Style="{StaticResource ModeChipButton}"
+                                        Padding="11,5"
+                                        Margin="0,0,3,0"
+                                        Background="{Binding IsSimpleView, Converter={StaticResource ModeBrush}}"
+                                        Foreground="{Binding IsSimpleView, Converter={StaticResource ModeBrush}, ConverterParameter=fg}"
+                                        Click="ToggleSimpleView_Click" />
+                                <Button Content="Detailed View"
+                                        Style="{StaticResource ModeChipButton}"
+                                        Padding="11,5"
+                                        Background="{Binding IsDetailedView, Converter={StaticResource ModeBrush}}"
+                                        Foreground="{Binding IsDetailedView, Converter={StaticResource ModeBrush}, ConverterParameter=fg}"
+                                        Click="ToggleDetailedView_Click" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button Content="Sort Now (AI)" Style="{StaticResource EmeraldButton}" Padding="12,7" Margin="0,0,7,0" Click="SortNow_Click" />
+                        <Button Content="Serial Monitor" Style="{StaticResource PrimaryButton}" Padding="12,7" Margin="0,0,7,0" Click="OpenSerialMonitorWindow_Click" />
+                        <Button Content="Open Dashboard" Style="{StaticResource GhostButton}" Padding="11,6" Margin="0,0,7,0" Click="OpenWebpage_Click" />
+                        <Button Content="Snapshot" Style="{StaticResource GhostButton}" Padding="11,6" Margin="0,0,7,0" Click="Snapshot_Click" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Pause / Resume" Style="{StaticResource GhostButton}" Padding="11,6" Margin="0,0,7,0" Click="ToggleStream_Click" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Server On/Off" Style="{StaticResource GhostButton}" Padding="11,6" Click="ToggleHost_Click" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Header Row 2: Live Telemetry Badges (no horizontal clipping at any width) -->
+                <WrapPanel Margin="38,8,0,0">
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,7,0" Background="#1E242E" BorderThickness="1" BorderBrush="{Binding HostBadgeText, Converter={StaticResource BadgeBrush}}">
+                        <TextBlock Text="{Binding HostBadgeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding HostBadgeText, Converter={StaticResource BadgeBrush}}" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,7,0" Background="#1E242E" BorderThickness="1" BorderBrush="{Binding IsEspConnected, Converter={StaticResource BadgeBrush}}">
+                        <TextBlock Text="{Binding EspBadgeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding IsEspConnected, Converter={StaticResource BadgeBrush}}" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,7,0" Background="#1E242E" BorderBrush="#333A48" BorderThickness="1">
+                        <TextBlock Text="Wi-Fi: PRPWA_P (OPEN)" FontSize="10.5" FontWeight="SemiBold" Foreground="#8AB4F8" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,7,0" Background="#1E242E" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding StationCountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#9AA0A6" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,7,0" Background="#1E242E" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding ViewerCountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#81C995" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="9,3" Background="#241D31" BorderThickness="1" BorderBrush="#8A63D2" Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding RlSummaryBadgeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#C58AF9" />
+                    </Border>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ==================== SIMPLE OPERATOR VIEW ==================== -->
+        <Grid Grid.Row="1"
+              Margin="24,20"
+              Visibility="{Binding IsSimpleView, Converter={StaticResource BoolToVis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.45*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Live Camera Hero Card -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="LIVE CONTAINER CAMERA" FontSize="15" FontWeight="Bold" Foreground="#E8EAED" />
+                            <TextBlock Text="{Binding ResolutionText, StringFormat='ESP32-S3 Direct Video Feed • {0}'}" FontSize="12" Foreground="#9AA0A6" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border CornerRadius="11" Padding="11,5" Background="#162235" BorderThickness="1" BorderBrush="#8AB4F8" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding FpsText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="Bold" Foreground="#8AB4F8" />
+                            </Border>
+                            <Border CornerRadius="11" Padding="11,5" Background="#162920" BorderThickness="1" BorderBrush="{Binding ItemDetectedText, Converter={StaticResource BadgeBrush}}">
+                                <TextBlock Text="{Binding ItemDetectedText}" FontSize="12" FontWeight="Bold" Foreground="{Binding ItemDetectedText, Converter={StaticResource BadgeBrush}}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="{StaticResource BgTerminalBrush}" BorderBrush="#2E3440" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                        <Grid>
+                            <Viewbox Stretch="Uniform" Visibility="{Binding HasLivePreview, Converter={StaticResource BoolToVis}}">
+                                <Grid Width="{Binding PreviewPixelWidth}" Height="{Binding PreviewPixelHeight}">
+                                    <Image Source="{Binding LivePreview}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <Canvas IsHitTestVisible="False" Visibility="{Binding HasVisualRoi, Converter={StaticResource BoolToVis}}">
+                                        <Border Canvas.Left="{Binding RoiPixelLeft}"
+                                                Canvas.Top="{Binding RoiPixelTop}"
+                                                Width="{Binding RoiPixelWidth}"
+                                                Height="{Binding RoiPixelHeight}"
+                                                BorderBrush="#FDD663"
+                                                BorderThickness="3"
+                                                CornerRadius="6"
+                                                Background="#14FDD663" />
+                                        <Border Canvas.Left="{Binding RoiLabelLeft}"
+                                                Canvas.Top="{Binding RoiLabelTop}"
+                                                Background="#DC111317"
+                                                BorderBrush="#FDD663"
+                                                BorderThickness="1"
+                                                CornerRadius="5"
+                                                Padding="8,3">
+                                            <TextBlock Text="{Binding RoiBoxLabelText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="Bold" Foreground="#FDD663" />
+                                        </Border>
+                                    </Canvas>
+                                </Grid>
+                            </Viewbox>
+
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28" Visibility="{Binding HasLivePreview, Converter={StaticResource InvBoolToVis}}">
+                                <TextBlock Text="{Binding PreviewOverlayTitle}" FontSize="19" FontWeight="Bold" Foreground="#E8EAED" HorizontalAlignment="Center" TextAlignment="Center" />
+                                <TextBlock Text="{Binding PreviewOverlayHint}" FontSize="13" Foreground="#9AA0A6" Margin="0,8,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="500" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding ItemDetectedReason}" FontSize="12.5" Foreground="#9AA0A6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                        <Button Grid.Column="1" Content="Capture Empty Baseline" Style="{StaticResource GhostButton}" Click="CaptureCamBaseline_Click" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Simple Mode Right Summary -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <Border Style="{StaticResource CardStyle}" Padding="24" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="DETECTED WASTE CATEGORY" Style="{StaticResource SubtleOverline}" Margin="0,0,0,12" />
+                        <Border Background="{StaticResource BgTerminalBrush}" BorderBrush="{Binding LastDecisionClass, Converter={StaticResource WasteBrush}}" BorderThickness="2" CornerRadius="14" Padding="24,28" Margin="0,0,0,14">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding LastDecisionClass}"
+                                           FontSize="54"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{Binding LastDecisionClass, Converter={StaticResource WasteBrush}}" />
+                                <TextBlock Text="{Binding LastDecisionConfidenceText}"
+                                           FontFamily="Cascadia Mono, Consolas"
+                                           FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#E8EAED"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{Binding LastDecisionReason}" FontSize="13" Foreground="#E8EAED" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <Border Background="{StaticResource BgSurface2Brush}" CornerRadius="9" Padding="12,8" BorderBrush="#333A48" BorderThickness="1">
+                            <TextBlock Text="{Binding LastSortedBadgeText}" FontFamily="Cascadia Mono, Consolas" FontSize="12.5" FontWeight="SemiBold" Foreground="#81C995" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Padding="20" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="LIVE HARDWARE SENSORS" Style="{StaticResource SubtleOverline}" VerticalAlignment="Center" />
+                            <Button Content="Fix Bins" HorizontalAlignment="Right" Padding="10,4" FontSize="11" Style="{StaticResource GhostButton}" Click="ResetBins_Click" />
+                        </Grid>
+                        <UniformGrid Columns="2">
+                            <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,6,8">
+                                <StackPanel>
+                                    <TextBlock Text="IR Object" FontSize="10.5" Foreground="#9AA0A6" />
+                                    <TextBlock Text="{Binding IrStatusText}" FontSize="13" FontWeight="Bold" Foreground="#E8EAED" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Metal Prox" FontSize="10.5" Foreground="#9AA0A6" />
+                                    <TextBlock Text="{Binding MetalStatusText}" FontSize="13" FontWeight="Bold" Foreground="#E8EAED" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Text="Rain AO" FontSize="10.5" Foreground="#9AA0A6" />
+                                    <TextBlock Text="{Binding RainStatusText}" FontSize="12.5" FontWeight="Bold" Foreground="#78D9EC" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Turntable &amp; Lid" FontSize="10.5" Foreground="#9AA0A6" />
+                                    <TextBlock Text="{Binding TurntableStatusText}" FontSize="12" FontWeight="Bold" Foreground="#E8EAED" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="LIVE AI &amp; RL PROBABILITIES" Style="{StaticResource SubtleOverline}" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="DRY" FontSize="12" FontWeight="SemiBold" Foreground="#FDD663" />
+                            <TextBlock Text="{Binding PolicyDryPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#FDD663" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding PolicyDryPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#FDD663" BorderThickness="0" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="WET" FontSize="12" FontWeight="SemiBold" Foreground="#78D9EC" />
+                            <TextBlock Text="{Binding PolicyWetPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#78D9EC" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding PolicyWetPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#78D9EC" BorderThickness="0" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="METAL" FontSize="12" FontWeight="SemiBold" Foreground="#81C995" />
+                            <TextBlock Text="{Binding PolicyMetalPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#81C995" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding PolicyMetalPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#81C995" BorderThickness="0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- ==================== DETAILED VIEW (TOTALLY PAGE-SCROLLABLE GOOGLE INDUSTRIAL WORKSPACE) ==================== -->
+        <ScrollViewer x:Name="MainPageScrollViewer"
+                      Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      CanContentScroll="False"
+                      Visibility="{Binding IsDetailedView, Converter={StaticResource BoolToVis}}">
+            <StackPanel MaxWidth="1660" Margin="24,20,24,32">
+
+                <!-- BAND 1: LIVE CONTAINER CAMERA + HARDWARE SENSOR MATRIX -->
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.18*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Camera Card -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" MinHeight="480">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="LIVE CONTAINER CAMERA &amp; ROI DETECTION" Style="{StaticResource SectionTitle}" Margin="0" />
+                                    <TextBlock Text="{Binding ItemDetectedReason}" FontSize="11.5" Foreground="#9AA0A6" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border CornerRadius="10" Padding="10,4" Background="#162235" BorderBrush="#8AB4F8" BorderThickness="1" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding FpsText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#8AB4F8" />
+                                    </Border>
+                                    <Border CornerRadius="10" Padding="10,4" Background="#232730" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding ResolutionText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="#9AA0A6" />
+                                    </Border>
+                                    <Border CornerRadius="10" Padding="10,4" Background="#162920" BorderBrush="{Binding ItemDetectedText, Converter={StaticResource BadgeBrush}}" BorderThickness="1">
+                                        <TextBlock Text="{Binding ItemDetectedText}" FontSize="11" FontWeight="Bold" Foreground="{Binding ItemDetectedText, Converter={StaticResource BadgeBrush}}" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Grid.Row="1" Height="370" Background="{StaticResource BgTerminalBrush}" BorderBrush="#2E3440" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                                <Grid>
+                                    <Viewbox Stretch="Uniform" Visibility="{Binding HasLivePreview, Converter={StaticResource BoolToVis}}">
+                                        <Grid Width="{Binding PreviewPixelWidth}" Height="{Binding PreviewPixelHeight}">
+                                            <Image Source="{Binding LivePreview}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <Canvas IsHitTestVisible="False" Visibility="{Binding HasVisualRoi, Converter={StaticResource BoolToVis}}">
+                                                <Border Canvas.Left="{Binding RoiPixelLeft}"
+                                                        Canvas.Top="{Binding RoiPixelTop}"
+                                                        Width="{Binding RoiPixelWidth}"
+                                                        Height="{Binding RoiPixelHeight}"
+                                                        BorderBrush="#FDD663"
+                                                        BorderThickness="3"
+                                                        CornerRadius="5"
+                                                        Background="#14FDD663" />
+                                                <Border Canvas.Left="{Binding RoiLabelLeft}"
+                                                        Canvas.Top="{Binding RoiLabelTop}"
+                                                        Background="#DC111317"
+                                                        BorderBrush="#FDD663"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="6,2">
+                                                    <TextBlock Text="{Binding RoiBoxLabelText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="Bold" Foreground="#FDD663" />
+                                                </Border>
+                                            </Canvas>
+                                        </Grid>
+                                    </Viewbox>
+
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="{Binding HasLivePreview, Converter={StaticResource InvBoolToVis}}">
+                                        <TextBlock Text="{Binding PreviewOverlayTitle}" FontSize="16" FontWeight="Bold" Foreground="#E8EAED" HorizontalAlignment="Center" TextAlignment="Center" />
+                                        <TextBlock Text="{Binding PreviewOverlayHint}" FontSize="12" Foreground="#9AA0A6" Margin="0,6,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                                            <Button Content="Flash Smart Waste + Camera Firmware" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                                    Visibility="{Binding ShowFlashPromptInOverlay, Converter={StaticResource BoolToVis}}"
+                                                    Click="FlashFirmware_Click" />
+                                            <Button Content="Use Windows Camera Instead" Style="{StaticResource GhostButton}"
+                                                    Visibility="{Binding ShowSwitchToWindowsCamInOverlay, Converter={StaticResource BoolToVis}}"
+                                                    Click="SwitchToWindowsCam_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="Analyze Frame Now" Style="{StaticResource EmeraldButton}" Margin="0,0,8,0" Click="AnalyzeFrameNow_Click" />
+                                <Button Content="Capture Empty Baseline" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="CaptureCamBaseline_Click" />
+                                <Button Content="Save Snapshot" Style="{StaticResource GhostButton}" Click="Snapshot_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Sensors & Actuators Card -->
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" MinHeight="480">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                <TextBlock Text="LIVE HARDWARE SENSORS &amp; ACTUATORS" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Border Background="#232730" BorderBrush="#363D4B" BorderThickness="1" CornerRadius="10" Padding="10,4" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding WasteStateText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#E8EAED" />
+                                    </Border>
+                                    <Button Content="Pop Out Serial" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="11" Click="OpenSerialMonitorWindow_Click" />
+                                </StackPanel>
+                            </Grid>
+
+                            <UniformGrid Grid.Row="1" Columns="2">
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,10">
+                                    <StackPanel>
+                                        <TextBlock Text="IR OBJECT SENSOR (GPIO 42)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding IrStatusText}" FontSize="14" FontWeight="Bold" Foreground="#E8EAED" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="METAL INDUCTIVE PROX (GPIO 3)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding MetalStatusText}" FontSize="14" FontWeight="Bold" Foreground="#E8EAED" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,10">
+                                    <StackPanel>
+                                        <TextBlock Text="RAIN ANALOG SENSOR (GPIO 1)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding RainStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#78D9EC" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding RainDiagnosticDetailText}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="#9AA0A6" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="RAIN DIGITAL DO (GPIO 14)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding RainDoText}" FontSize="14" FontWeight="Bold" Foreground="#E8EAED" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,10">
+                                    <StackPanel>
+                                        <TextBlock Text="LID SERVO (GPIO 21)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding LidStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#E8EAED" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="TURNTABLE STEPPER (38..41)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding TurntableStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#E8EAED" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding BinTargetsText}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="#9AA0A6" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ACTIVE INDICATOR LED (47/48/45)" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding LedActiveText}" FontSize="14" FontWeight="Bold" Foreground="#81C995" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="LIVE AI CLASSIFICATION" Style="{StaticResource SubtleOverline}" />
+                                        <TextBlock Text="{Binding LastDecisionClass}" FontSize="17" FontWeight="Bold" Foreground="{Binding LastDecisionClass, Converter={StaticResource WasteBrush}}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding LastDecisionConfidenceText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="#9AA0A6" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                                <Border Background="#2D2312" BorderBrush="#FDD663" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,8"
+                                        Visibility="{Binding HasBinCollision, Converter={StaticResource BoolToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding BinCollisionWarningText}" FontSize="11" Foreground="#FDD663" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Button Grid.Column="1" Content="Fix Bins" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="11" Click="ResetBins_Click" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding LastDecisionReason}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#9AA0A6" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- BAND 2 (FULL WIDTH): LIVE SERIAL MONITOR & RAIN DIAGNOSTIC CONSOLE -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="260" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Console Tabs + Actions -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="{StaticResource BgTerminalBrush}" BorderBrush="#333A48" BorderThickness="1" CornerRadius="9" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Serial Monitor (UART + CSFP)"
+                                            Style="{StaticResource ModeChipButton}"
+                                            Margin="0,0,4,0"
+                                            Background="{Binding IsSerialMonitorTab, Converter={StaticResource ModeBrush}}"
+                                            Foreground="{Binding IsSerialMonitorTab, Converter={StaticResource ModeBrush}, ConverterParameter=fg}"
+                                            Click="SelectSerialTab_Click" />
+                                    <Button Content="System &amp; RL Logs"
+                                            Style="{StaticResource ModeChipButton}"
+                                            Background="{Binding IsSystemLogsTab, Converter={StaticResource ModeBrush}}"
+                                            Foreground="{Binding IsSystemLogsTab, Converter={StaticResource ModeBrush}, ConverterParameter=fg}"
+                                            Click="SelectLogsTab_Click" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" HorizontalAlignment="Left" Margin="12,0,12,0" Background="#13222A" BorderBrush="#78D9EC" BorderThickness="1" CornerRadius="8" Padding="10,4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding RainDiagnosticDetailText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#78D9EC" />
+                            </Border>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Pop Out Console" Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" Click="OpenSerialMonitorWindow_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Sub-bar: Full unclipped COM / CRC / FastPoll telemetry + Filters + Copy/Clear -->
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="260" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding SerialStatsText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="#9AA0A6" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <CheckBox Content="Continuous Rain/Sensor Stream (m)" IsChecked="{Binding SerialMonitorContinuousStream}" Margin="0,0,16,0" />
+                                    <CheckBox Content="Cam Frames" IsChecked="{Binding SerialMonitorShowCamFrames}" Margin="0,0,16,0" />
+                                    <CheckBox Content="Pause Scroll" IsChecked="{Binding SerialMonitorPaused}" Margin="0,0,16,0" />
+                                    <CheckBox Content="Auto-Scroll" IsChecked="{Binding SerialMonitorAutoScroll}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="0" Text="LIVE SYSTEM, CAMERA HOST &amp; RL TRAINING TRACE" Style="{StaticResource SubtleOverline}" VerticalAlignment="Center"
+                                       Visibility="{Binding IsSystemLogsTab, Converter={StaticResource BoolToVis}}" />
+
+                            <Grid Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Bottom" Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}">
+                                <TextBox x:Name="SerialFilterBox"
+                                         Text="{Binding SerialMonitorFilterText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Filter console (RAIN, AO, IR, PROX, TX, ERR, SORT)" />
+                                <TextBlock Text="Filter (RAIN, AO, IR, PROX, ERR...)"
+                                           IsHitTestVisible="False"
+                                           FontSize="11.5"
+                                           Foreground="#6F7682"
+                                           Margin="12,0"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SerialFilterBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}">
+                                <Button Content="Copy" Style="{StaticResource GhostButton}" Padding="11,6" Margin="0,0,6,0" Click="CopySerial_Click" />
+                                <Button Content="Clear" Style="{StaticResource GhostButton}" Padding="11,6" Click="ClearSerial_Click" />
+                            </StackPanel>
+
+                            <Button Grid.Column="2" Content="Clear System Logs" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource GhostButton}" Padding="11,6" Click="ClearLogs_Click"
+                                    Visibility="{Binding IsSystemLogsTab, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+
+                        <!-- Terminal Output Well (Slim Google Scrollbar + Bubble-Up Scroll) -->
+                        <Border Grid.Row="2" Background="{StaticResource BgTerminalBrush}" BorderBrush="#2C323E" BorderThickness="1" CornerRadius="10" Padding="8">
+                            <Grid>
+                                <ListBox x:Name="SerialMonitorListBox"
+                                         Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}"
+                                         ItemsSource="{Binding FilteredSerialMonitorEntries}"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         FontFamily="Cascadia Mono, Consolas"
+                                         FontSize="12"
+                                         VirtualizingPanel.ScrollUnit="Pixel"
+                                         ScrollViewer.CanContentScroll="False"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         PreviewMouseWheel="InnerScroll_PreviewMouseWheel">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="6,2" />
+                                            <Setter Property="Margin" Value="0,1" />
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderThickness" Value="0" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding FormattedLine}"
+                                                       Foreground="{Binding Channel, Converter={StaticResource SerialBrush}}"
+                                                       TextWrapping="NoWrap" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <ListBox x:Name="LogListBox"
+                                         Visibility="{Binding IsSystemLogsTab, Converter={StaticResource BoolToVis}}"
+                                         ItemsSource="{Binding LogLines}"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         FontFamily="Cascadia Mono, Consolas"
+                                         FontSize="11.5"
+                                         Foreground="#9AA0A6"
+                                         VirtualizingPanel.ScrollUnit="Pixel"
+                                         ScrollViewer.CanContentScroll="False"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                         PreviewMouseWheel="InnerScroll_PreviewMouseWheel" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Quick Hardware / Arduino Commands -->
+                        <WrapPanel Grid.Row="3" Margin="0,10,0,8" Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}">
+                            <Button Content="p Status" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="p" Click="SerialQuickCmd_Click" />
+                            <Button Content="m Monitor" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="m" Click="SerialQuickCmd_Click" />
+                            <Button Content="b Rain Base" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="b" Click="SerialQuickCmd_Click" />
+                            <Button Content="s Sort" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="s" Click="SerialQuickCmd_Click" />
+                            <Button Content="o Open Lid" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="o" Click="SerialQuickCmd_Click" />
+                            <Button Content="l Close Lid" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="l" Click="SerialQuickCmd_Click" />
+                            <Button Content="a -10" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="a" Click="SerialQuickCmd_Click" />
+                            <Button Content="d +10" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="d" Click="SerialQuickCmd_Click" />
+                            <Button Content="q DRY" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="q" Click="SerialQuickCmd_Click" />
+                            <Button Content="w WET" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="w" Click="SerialQuickCmd_Click" />
+                            <Button Content="e METAL" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="e" Click="SerialQuickCmd_Click" />
+                            <Button Content="h Help" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="h" Click="SerialQuickCmd_Click" />
+                        </WrapPanel>
+
+                        <!-- Command Bar -->
+                        <Grid Grid.Row="4" Visibility="{Binding IsSerialMonitorTab, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="135" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="0,0,10,0">
+                                <TextBox x:Name="InlineSerialCommandBox"
+                                         Text="{Binding SerialCommandInput, UpdateSourceTrigger=PropertyChanged}"
+                                         FontFamily="Cascadia Mono, Consolas"
+                                         FontSize="12"
+                                         KeyDown="SerialCommandBox_KeyDown"
+                                         ToolTip="Enter command: p, m, b, s, o, l, a, d, z, c, 1, 2, 3, q, w, e, r, h, clear, jog 50, raw ..., or JSON" />
+                                <TextBlock Text="Send Arduino/firmware command (e.g. p, m, b, s, o, l, jog 25, raw ..., {json}) and press Enter"
+                                           IsHitTestVisible="False"
+                                           FontFamily="Cascadia Mono, Consolas"
+                                           FontSize="11.5"
+                                           Foreground="#6F7682"
+                                           Margin="12,0"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=InlineSerialCommandBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="1" Content="Send Command" Style="{StaticResource PrimaryButton}" Click="SerialSend_Click" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- BAND 3: AI VISION CNN & SELF-LEARNING REINFORCEMENT LEARNING -->
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Edge Impulse CNN -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" MinHeight="270">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                                <TextBlock Text="EDGE IMPULSE v1.0.2 CNN + EMPTY BASELINE VISION" Style="{StaticResource SectionTitle}" Margin="0" />
+                                <TextBlock Text="{Binding VisionModelStatusText}" FontSize="12" Foreground="#81C995" Margin="0,4,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1">
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="CNN Dry" FontSize="12" Foreground="#FDD663" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding VisionDryPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#FDD663" HorizontalAlignment="Right" />
+                                </Grid>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding VisionDryPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#FDD663" BorderThickness="0" Margin="0,0,0,10" />
+
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="CNN Wet" FontSize="12" Foreground="#78D9EC" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding VisionWetPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#78D9EC" HorizontalAlignment="Right" />
+                                </Grid>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding VisionWetPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#78D9EC" BorderThickness="0" Margin="0,0,0,10" />
+
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="CNN Metal / e-Waste" FontSize="12" Foreground="#81C995" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding VisionMetalPct, StringFormat='{}{0:0}%'}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#81C995" HorizontalAlignment="Right" />
+                                </Grid>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding VisionMetalPct, Mode=OneWay}" Height="8" Background="#0C0E12" Foreground="#81C995" BorderThickness="0" Margin="0,0,0,10" />
+
+                                <TextBlock Text="{Binding VisionDiffText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#9AA0A6" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,0">
+                                <Button Content="Capture Empty Baseline" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="CaptureCamBaseline_Click" />
+                                <Button Content="Analyze Frame Now" Style="{StaticResource EmeraldButton}" Click="AnalyzeFrameNow_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right: Self-Learning RL Model -->
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" MinHeight="270">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="SELF-LEARNING REINFORCEMENT LEARNING (RL)" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding DecisionModes}" SelectedItem="{Binding SelectedDecisionMode}" FontSize="12" Width="150" />
+                            </Grid>
+
+                            <StackPanel Grid.Row="1">
+                                <UniformGrid Columns="2" Margin="0,0,0,10">
+                                    <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Text="RL POLICY ACCURACY" Style="{StaticResource SubtleOverline}" />
+                                            <TextBlock Text="{Binding RlAccuracyText}" FontFamily="Cascadia Mono, Consolas" FontSize="18" FontWeight="Bold" Foreground="#C58AF9" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource InnerTileStyle}" Margin="4,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="CUMULATIVE REWARD" Style="{StaticResource SubtleOverline}" />
+                                            <TextBlock Text="{Binding RlRewardText}" FontFamily="Cascadia Mono, Consolas" FontSize="18" FontWeight="Bold" Foreground="#81C995" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <TextBlock Text="{Binding LastDecisionProbsText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#E8EAED" Margin="0,0,0,5" />
+                                <TextBlock Text="{Binding RlExploreText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#9AA0A6" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button Content="Train RL Replay Batch" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="TrainReplay_Click" />
+                                    <Button Content="Reset RL Weights" Style="{StaticResource GhostButton}" Click="ResetRl_Click" />
+                                </StackPanel>
+
+                                <Border Background="#12151B" BorderBrush="#2C323E" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <TextBlock Text="MULTI-PC GIT TRAINING SYNC (PUBLIC REPO)" Style="{StaticResource SubtleOverline}" VerticalAlignment="Center" />
+                                            <CheckBox Content="Auto-sync on startup" IsChecked="{Binding GitSyncAutoStartup}" HorizontalAlignment="Right" FontSize="11" />
+                                        </Grid>
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Grid.Column="0" Text="{Binding GitSyncRepoUrl, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                                     ToolTip="Public GitHub repository URL for conflict-free shared-rl/*.jsonl sync" />
+                                            <Button Grid.Column="2" Content="Sync Git RL" Style="{StaticResource EmeraldButton}" Padding="11,6" FontSize="11.5" Click="SyncGitRl_Click" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding GitSyncStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="#9AA0A6" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- BAND 4: USB & FIRMWARE | CALIBRATION & MANUAL ACTUATORS | PUBLIC PRPWA_P DASHBOARD & CAMERA -->
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Column 1: ESP32-S3 USB Connection & Firmware -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" MinHeight="380">
+                        <StackPanel>
+                            <TextBlock Text="ESP32-S3 USB CONNECTION &amp; FIRMWARE (USB ONLY)" Style="{StaticResource SectionTitle}" />
+                            <CheckBox Content="Auto-connect ESP32-S3 when plugged in via USB" IsChecked="{Binding IsAutoConnectEnabled}" Margin="0,0,0,10" />
+
+                            <TextBlock Text="Detected USB Port" Style="{StaticResource SubtleOverline}" Margin="0,0,0,5" />
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0" ItemsSource="{Binding SerialDevices}" SelectedItem="{Binding SelectedSerialDevice}" DisplayMemberPath="DisplayTitle" />
+                                <Button Grid.Column="2" Content="Refresh" Style="{StaticResource GhostButton}" Click="RefreshPorts_Click" />
+                            </Grid>
+
+                            <UniformGrid Columns="4" Margin="0,0,0,12">
+                                <Button Content="Connect" Style="{StaticResource EmeraldButton}" Margin="0,0,5,0" Padding="8,7" FontSize="11.5" Click="ConnectUsb_Click" />
+                                <Button Content="Disconnect" Style="{StaticResource GhostButton}" Margin="2,0,3,0" Padding="6,7" FontSize="11.5" Click="DisconnectUsb_Click" />
+                                <Button Content="Reset" Style="{StaticResource GhostButton}" Margin="3,0,2,0" Padding="8,7" FontSize="11.5" Click="ResetEsp_Click" />
+                                <Button Content="Check" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="8,7" FontSize="11.5" Click="ProbeChip_Click" />
+                            </UniformGrid>
+
+                            <TextBlock Text="Board Pinout Preset (for Flashing)" Style="{StaticResource SubtleOverline}" Margin="0,0,0,5" />
+                            <ComboBox ItemsSource="{Binding BoardPresets}" SelectedItem="{Binding SelectedBoardPreset}" DisplayMemberPath="DisplayName" Margin="0,0,0,8" />
+
+                            <Border Style="{StaticResource InnerTileStyle}" Padding="10,8" Margin="0,0,0,12">
+                                <TextBlock Text="{Binding RemappedPinMapSummary}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="#81C995" TextWrapping="Wrap" />
+                            </Border>
+
+                            <Button Content="Flash ESP32-S3 Smart Waste + Camera Firmware" Style="{StaticResource PrimaryButton}" Click="FlashFirmware_Click" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Column 2: Calibration & Manual Controls -->
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" MinHeight="380">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="HARDWARE CALIBRATION &amp; MANUAL CONTROLS" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                                <Button Content="Fix 3 Bins" HorizontalAlignment="Right" Padding="10,4" FontSize="11" Style="{StaticResource GhostButton}" Click="ResetBins_Click" />
+                            </Grid>
+
+                            <TextBlock Text="{Binding BinTargetsText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#78D9EC" Margin="0,0,0,4" />
+                            <TextBlock Text="Turntable Step Jog (finish with + moves before saving)" FontSize="11" Foreground="#9AA0A6" Margin="0,0,0,8" />
+
+                            <UniformGrid Columns="4" Margin="0,0,0,8">
+                                <Button Content="-10 (a)" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Padding="6,7" FontSize="11.5" Click="JogNeg10_Click" />
+                                <Button Content="-1 (z)" Style="{StaticResource GhostButton}" Margin="2,0,3,0" Padding="6,7" FontSize="11.5" Click="JogNeg1_Click" />
+                                <Button Content="+1 (c)" Style="{StaticResource GhostButton}" Margin="3,0,2,0" Padding="6,7" FontSize="11.5" Click="JogPos1_Click" />
+                                <Button Content="+10 (d)" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="6,7" FontSize="11.5" Click="JogPos10_Click" />
+                            </UniformGrid>
+
+                            <UniformGrid Columns="3" Margin="0,0,0,8">
+                                <Button Content="Save DRY (1)" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Padding="6,7" FontSize="11.5" Click="SaveDry_Click" />
+                                <Button Content="Save WET (2)" Style="{StaticResource GhostButton}" Margin="3,0,3,0" Padding="6,7" FontSize="11.5" Click="SaveWet_Click" />
+                                <Button Content="Save METAL (3)" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="6,7" FontSize="11.5" Click="SaveMetal_Click" />
+                            </UniformGrid>
+
+                            <UniformGrid Columns="3" Margin="0,0,0,8">
+                                <Button Content="Go DRY (q)" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Padding="6,7" FontSize="11.5" Click="GotoDry_Click" />
+                                <Button Content="Go WET (w)" Style="{StaticResource GhostButton}" Margin="3,0,3,0" Padding="6,7" FontSize="11.5" Click="GotoWet_Click" />
+                                <Button Content="Go METAL (e)" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="6,7" FontSize="11.5" Click="GotoMetal_Click" />
+                            </UniformGrid>
+
+                            <UniformGrid Columns="3" Margin="0,0,0,8">
+                                <Button Content="Open Lid (o)" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Padding="6,7" FontSize="11.5" Click="OpenLid_Click" />
+                                <Button Content="Close Lid (l)" Style="{StaticResource GhostButton}" Margin="3,0,3,0" Padding="6,7" FontSize="11.5" Click="CloseLid_Click" />
+                                <Button Content="Rain Base (b)" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="6,7" FontSize="11.5" Click="RainBaseline_Click" />
+                            </UniformGrid>
+
+                            <UniformGrid Columns="2">
+                                <Button Content="Toggle Fast Monitor (m)" Style="{StaticResource PrimaryButton}" Margin="0,0,5,0" Padding="8,7" FontSize="11.5" Click="ToggleMonitor_Click" />
+                                <Button Content="Reset Bins (r)" Style="{StaticResource GhostButton}" Margin="5,0,0,0" Padding="8,7" FontSize="11.5" Click="ResetBins_Click" />
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Column 3: Camera Tuning & Public Dashboard -->
+                    <Border Grid.Column="4" Style="{StaticResource CardStyle}" MinHeight="380">
+                        <StackPanel>
+                            <TextBlock Text="PUBLIC PRPWA_P DASHBOARD &amp; CAMERA TUNING" Style="{StaticResource SectionTitle}" />
+
+                            <Border Style="{StaticResource InnerTileStyle}" Padding="11,9" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding FriendlyUrlText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#81C995" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DirectUrlText}" FontSize="10.5" Foreground="#9AA0A6" TextWrapping="Wrap" Margin="0,3,0,6" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Copy URL" Style="{StaticResource GhostButton}" Padding="9,4" FontSize="11" Margin="0,0,6,0" Click="CopyUrl_Click" />
+                                            <Button Content="Open URL" Style="{StaticResource GhostButton}" Padding="9,4" FontSize="11" Click="OpenWebpage_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Background="#0C0E12" BorderBrush="#2E3440" BorderThickness="1" CornerRadius="8" Padding="5">
+                                        <Image Source="{Binding UrlQrBitmap}" Width="68" Height="68" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="Camera Video Source" Style="{StaticResource SubtleOverline}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding SourceKinds}" SelectedItem="{Binding SelectedSourceKind}" Margin="0,0,0,8" />
+
+                            <StackPanel Margin="0,0,0,8" Visibility="{Binding IsWindowsUvcSelected, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Windows Camera Device" Style="{StaticResource SubtleOverline}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding UvcCameras}" SelectedItem="{Binding SelectedUvcCamera}" DisplayMemberPath="DisplayTitle" />
+                            </StackPanel>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Resolution" Style="{StaticResource SubtleOverline}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding ResolutionOptions}" SelectedItem="{Binding SelectedResolution}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{Binding JpegQuality, StringFormat='JPEG Quality ({0})'}" Style="{StaticResource SubtleOverline}" Margin="0,0,0,7" />
+                                    <Slider Minimum="8" Maximum="40" Value="{Binding JpegQuality}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <CheckBox Content="Flash LED" IsChecked="{Binding FlashLedOn}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                <Button Content="Apply Camera Settings" Style="{StaticResource GhostButton}" Padding="10,5" FontSize="11.5" HorizontalAlignment="Right" Click="ApplyCamParams_Click" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding DomainInput}" FontSize="11.5" />
+                                <TextBox Grid.Column="2" Text="{Binding RouteSlugInput}" FontSize="11.5" />
+                                <Button Grid.Column="4" Content="Apply" Style="{StaticResource GhostButton}" Padding="10,6" FontSize="11.5" Click="ApplyNames_Click" />
+                            </Grid>
+
+                            <CheckBox Content="Optional Viewer PIN for Dashboard" IsChecked="{Binding PinProtectedInput}" Margin="0,0,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding PinCodeInput}" IsEnabled="{Binding PinProtectedInput}" FontSize="11.5" />
+                                <Button Grid.Column="2" Content="Save PIN" Style="{StaticResource GhostButton}" Padding="10,6" FontSize="11.5" Click="ApplySecurity_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- BAND 5: SORT EPISODES & RL TRAINING FEEDBACK -->
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="260" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <TextBlock Text="SORT EPISODES &amp; REINFORCEMENT FEEDBACK (TRAIN MODEL LIVE)" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="Select any episode below to assign +1.0 reward or override with ground-truth label" FontSize="11.5" Foreground="#9AA0A6" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <DataGrid x:Name="EpisodesGrid"
+                                  Grid.Row="1"
+                                  ItemsSource="{Binding Episodes}"
+                                  SelectedItem="{Binding SelectedEpisode}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  Background="{StaticResource BgTerminalBrush}"
+                                  Foreground="#E8EAED"
+                                  BorderBrush="#2E3440"
+                                  BorderThickness="1"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#232833"
+                                  HeadersVisibility="Column"
+                                  RowBackground="#12151B"
+                                  AlternatingRowBackground="#161A22"
+                                  CanUserAddRows="False"
+                                  SelectionMode="Single"
+                                  PreviewMouseWheel="InnerScroll_PreviewMouseWheel">
+                            <DataGrid.Resources>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="Background" Value="#12151B" />
+                                    <Setter Property="Foreground" Value="#E8EAED" />
+                                    <Setter Property="Height" Value="30" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#243552" />
+                                            <Setter Property="Foreground" Value="#FFFFFF" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="#232730" />
+                                    <Setter Property="Foreground" Value="#9AA0A6" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="FontSize" Value="11.5" />
+                                    <Setter Property="Padding" Value="10,7" />
+                                    <Setter Property="BorderBrush" Value="#2E3440" />
+                                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                </Style>
+                                <Style TargetType="DataGridCell">
+                                    <Setter Property="Padding" Value="8,4" />
+                                    <Setter Property="BorderThickness" Value="0" />
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                </Style>
+                            </DataGrid.Resources>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Time" Binding="{Binding TimestampUtc, StringFormat='{}{0:HH:mm:ss}'}" Width="82" />
+                                <DataGridTextColumn Header="Trig" Binding="{Binding TriggerSource}" Width="95" />
+                                <DataGridTextColumn Header="AI Pred" Binding="{Binding PredictedClass}" Width="78" />
+                                <DataGridTextColumn Header="Executed" Binding="{Binding ExecutedClass}" Width="82" />
+                                <DataGridTextColumn Header="Reward" Binding="{Binding NetReward, StringFormat='{}{0:+0.00;-0.00;0.00}'}" Width="75" />
+                                <DataGridTextColumn Header="Feedback" Binding="{Binding HumanFeedback}" Width="95" />
+                                <DataGridTextColumn Header="True Label" Binding="{Binding TrueClass}" Width="85" />
+                                <DataGridTextColumn Header="Decision Reason" Binding="{Binding DecisionReason}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Grid Grid.Row="2" Margin="0,12,0,0" IsEnabled="{Binding HasSelectedEpisode}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding SelectedEpisodeSummary}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#9AA0A6" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Correct (+1.0)" Style="{StaticResource EmeraldButton}" Margin="0,0,8,0" Click="FeedbackCorrect_Click" />
+                                <Button Content="Wrong -> DRY" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="FeedbackDry_Click" />
+                                <Button Content="Wrong -> WET" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="FeedbackWet_Click" />
+                                <Button Content="Wrong -> METAL" Style="{StaticResource GhostButton}" Click="FeedbackMetal_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

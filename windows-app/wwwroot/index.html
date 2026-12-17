@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PRPWA_P • Smart Waste AI &amp; RL Live Dashboard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Optional PIN Unlock Overlay -->
+  <div id="unlockScreen" class="unlock-screen hidden">
+    <div class="unlock-card">
+      <div class="badge"><span class="dot"></span>PRPWA_P • Dashboard</div>
+      <h1>Enter Viewer PIN</h1>
+      <p class="sub">The Windows Host enabled PIN protection for <span id="unlockSlug">/dashboard</span>.</p>
+      <form id="unlockForm" autocomplete="off">
+        <input id="pinInput" type="password" placeholder="PIN / Passcode" autocomplete="new-password" autofocus />
+        <p id="pinError" class="pin-error hidden"></p>
+        <button id="unlockBtn" type="submit" class="btn btn-emerald full">Unlock Live Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Live Smart Waste AI & Sensor Dashboard -->
+  <div id="viewerScreen" class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <div class="title-line">
+            <h1 id="hostTitle">PRPWA Smart Waste AI</h1>
+            <span id="liveBadge" class="badge">CONNECTING</span>
+            <span class="badge ap-badge">WI-FI: PRPWA_P (OPEN)</span>
+          </div>
+          <p id="subInfo" class="sub-line">ESP32-S3 USB Gateway • Live Sensors + Self-Learning RL</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill"><span class="k">FPS</span><b id="fpsVal">0.0</b></div>
+        <div class="stat-pill"><span class="k">RES</span><b id="resVal">—</b></div>
+        <div class="stat-pill"><span class="k">RL ACC</span><b id="rlAccTop">—</b></div>
+        <div class="stat-pill"><span class="k">VIEWERS</span><b id="viewerCountVal">1</b></div>
+      </div>
+
+      <div class="actions">
+        <div class="mode-switch">
+          <button id="simpleViewBtn" class="mode-btn">Simple View</button>
+          <button id="detailedViewBtn" class="mode-btn active">Detailed View</button>
+        </div>
+        <button id="sortBtn" class="btn btn-emerald">Sort Now</button>
+        <button id="analyzeBtn" class="btn btn-ghost detail-only">Analyze AI</button>
+        <button id="zoomOutBtn" class="btn btn-ghost detail-only" title="Zoom Out">-</button>
+        <button id="zoomResetBtn" class="btn btn-ghost detail-only" title="Reset Zoom">100%</button>
+        <button id="zoomInBtn" class="btn btn-ghost detail-only" title="Zoom In">+</button>
+        <button id="fitBtn" class="btn btn-ghost detail-only">Fit</button>
+        <button id="baselineBtn" class="btn btn-ghost detail-only" title="Toggle Empty Container Baseline">Empty Ref</button>
+        <button id="snapBtn" class="btn btn-ghost detail-only">Snapshot</button>
+        <button id="fullBtn" class="btn btn-primary">Fullscreen</button>
+      </div>
+    </header>
+
+    <div class="dash-grid">
+      <!-- Live Camera View + Baseline Ref -->
+      <section class="panel cam-panel">
+        <div id="stage" class="stage">
+          <div id="camWrap" class="cam-wrap">
+            <img id="camImg" class="cam-img hidden" alt="Live Bin Camera Stream" />
+            <div id="roiBox" class="roi-box hidden">
+              <span id="roiLabel" class="roi-label">DRY • Center</span>
+            </div>
+          </div>
+          <img id="baselineImg" class="baseline-pip hidden" src="/api/baseline.jpg" alt="Empty Container Baseline" title="Empty Container Baseline" />
+          <div id="placeholder" class="placeholder">
+            <div class="spinner"></div>
+            <h2 id="placeholderTitle">Connecting to Camera...</h2>
+            <p id="placeholderSub">Waiting for video frames from ESP32-S3 USB Host.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Simple View Focus Card (Camera + Item Detected + Garbage Type) -->
+      <section class="panel simple-card hidden" id="simpleCard">
+        <div class="simple-detect-box" id="simpleDetectBox">
+          <div class="panel-head" style="margin-bottom:4px">
+            <span class="k">ITEM DETECTION STATUS</span>
+            <button id="simpleSetEmptyBtn" class="btn btn-xs btn-ghost">Set Empty</button>
+          </div>
+          <h2 id="simpleItemStatus">NO ITEM DETECTED</h2>
+          <p id="simpleItemReason" class="sub-line">Bin empty — place item on plate</p>
+          <div id="webBinWarn" class="bin-warn hidden">
+            <span id="webBinWarnText"></span>
+            <button id="webFixBinsBtn" class="btn btn-xs btn-ghost">Fix 3 Bins</button>
+          </div>
+        </div>
+        <div class="simple-type-box" id="simpleTypeBox">
+          <div class="panel-head" style="margin-bottom:6px">
+            <h2>DETECTED GARBAGE TYPE</h2>
+            <span id="simpleConfBadge" class="badge">—</span>
+          </div>
+          <div id="simpleGarbageType" class="hero-type dry">DRY</div>
+          <p id="simpleTypeReason" class="sub-line" style="text-align:center;color:#94a3b8">Waiting for classification...</p>
+        </div>
+      </section>
+
+      <!-- Live Hardware Sensors & Actuators -->
+      <section class="panel detail-only">
+        <div class="panel-head">
+          <h2>LIVE HARDWARE SENSORS &amp; ACTUATORS</h2>
+          <span id="fsmBadge" class="badge">IDLE</span>
+        </div>
+        <div class="sensor-grid">
+          <div class="tile"><span class="k">IR Object Sensor</span><b id="sIr">—</b></div>
+          <div class="tile"><span class="k">Metal Inductive Prox</span><b id="sProx">—</b></div>
+          <div class="tile"><span class="k">Rain AO / Baseline</span><b id="sRainAo">—</b></div>
+          <div class="tile"><span class="k">Rain DO Pin</span><b id="sRainDo">—</b></div>
+          <div class="tile"><span class="k">Lid Servo Angle</span><b id="sLid">—</b></div>
+          <div class="tile"><span class="k">Turntable &amp; Bin</span><b id="sPos">—</b></div>
+          <div class="tile"><span class="k">Active Bin LED</span><b id="sLed">—</b></div>
+          <div class="tile"><span class="k">Wi-Fi Clients</span><b id="sStations">0</b></div>
+        </div>
+        <div class="quick-ctrl-row">
+          <button class="btn btn-ghost" data-cmd="rain_baseline">Calibrate Rain Base</button>
+          <button class="btn btn-ghost" data-cmd="lid_open">Open Lid</button>
+          <button class="btn btn-ghost" data-cmd="lid_close">Close Lid</button>
+        </div>
+      </section>
+
+      <!-- Multimodal Edge Impulse CNN + Self-Learning RL Decision -->
+      <section class="panel detail-only">
+        <div class="panel-head">
+          <h2>AI VISION + MULTIMODAL RL DECISION</h2>
+          <span id="decisionClassBadge" class="badge live">DRY</span>
+        </div>
+        <p id="decisionReason" class="sub-line" style="margin-bottom:10px;color:#cbd5e1">Waiting for classification...</p>
+
+        <div class="bars-block">
+          <div class="bar-label"><span>Edge Impulse v1.0.2 CNN — DRY</span><b id="vDryPct">0%</b></div>
+          <div class="bar-track"><div id="vDryFill" class="bar-fill dry" style="width:0%"></div></div>
+
+          <div class="bar-label"><span>Edge Impulse v1.0.2 CNN — WET</span><b id="vWetPct">0%</b></div>
+          <div class="bar-track"><div id="vWetFill" class="bar-fill wet" style="width:0%"></div></div>
+
+          <div class="bar-label"><span>Edge Impulse v1.0.2 CNN — METAL / e-WASTE</span><b id="vMetalPct">0%</b></div>
+          <div class="bar-track"><div id="vMetalFill" class="bar-fill metal" style="width:0%"></div></div>
+        </div>
+
+        <div class="diff-pills">
+          <span id="diffOcc">Occupancy: —</span>
+          <span id="diffSpec">Specular: —</span>
+          <span id="diffMet">Metallic: —</span>
+        </div>
+      </section>
+
+      <!-- Self-Learning RL Policy Metrics & Training Trend -->
+      <section class="panel detail-only">
+        <div class="panel-head">
+          <h2>SELF-LEARNING RL ENGINE</h2>
+          <span id="rlVerBadge" class="badge">v1</span>
+        </div>
+        <div class="rl-stats">
+          <div class="tile"><span class="k">Total Episodes</span><b id="rlTotalEp">0</b></div>
+          <div class="tile"><span class="k">Cumulative Reward</span><b id="rlCumRew">0.00</b></div>
+          <div class="tile"><span class="k">Policy Acc %</span><b id="rlAcc">—</b></div>
+          <div class="tile"><span class="k">Explore ε / LR</span><b id="rlEps">0.08 / 0.14</b></div>
+        </div>
+        <div class="spark-wrap">
+          <svg id="rewardSpark" viewBox="0 0 300 60" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="quick-ctrl-row">
+          <button class="btn btn-ghost" data-cmd="train_replay">Train Replay Step</button>
+          <button class="btn btn-ghost" data-cmd="capture_cam_baseline">Set Empty Baseline</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sort History + Interactive Reinforcement Feedback -->
+    <section class="panel history-panel detail-only">
+      <div class="panel-head">
+        <h2>SORT HISTORY &amp; LIVE REINFORCEMENT FEEDBACK</h2>
+        <span class="sub-line">Tap Correct (+1) or Correct Bin (-1 + Replay) to train the RL policy</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Trigger</th>
+              <th>Sensors</th>
+              <th>AI Pred</th>
+              <th>Executed</th>
+              <th>Reward</th>
+              <th>Train RL Feedback</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="7" class="muted">No sorting events recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

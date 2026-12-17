@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/LiveCamHost.Tests/LiveCamHost.Tests.csproj" />
+  </Folder>
+  <Folder Name="/windows-app/">
+    <Project Path="windows-app/LiveCamHost.csproj" />
+  </Folder>
+</Solution>

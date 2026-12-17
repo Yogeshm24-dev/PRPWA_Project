@@ -1,0 +1,18 @@
+# Build / IDE artifacts
+windows-app/bin/
+windows-app/obj/
+tests/**/bin/
+tests/**/obj/
+installer-staging/
+dist/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Excluded large conference docs & rendered video per project preference
+project-meta/
+
+# Temporary runtime caches
+TestResults/
+*.log

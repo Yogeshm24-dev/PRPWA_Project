@@ -1,0 +1,213 @@
+<Window x:Class="LiveCamHost.SerialMonitorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PRPWA Serial Monitor — ESP32-S3 Live UART &amp; Rain Sensor Console"
+        Width="1040"
+        Height="700"
+        MinWidth="760"
+        MinHeight="500"
+        Background="{StaticResource BgCanvasBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header Bar -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="ESP32-S3 LIVE SERIAL MONITOR" FontSize="15" FontWeight="Bold" Foreground="#E8EAED" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Border CornerRadius="10" Padding="10,3" Background="#162920" BorderThickness="1" BorderBrush="{Binding IsEspConnected, Converter={StaticResource BadgeBrush}}">
+                            <TextBlock Text="{Binding EspBadgeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding IsEspConnected, Converter={StaticResource BadgeBrush}}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding SerialStatsText}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="#9AA0A6" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Status (p)" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Tag="p" Click="QuickCmd_Click" />
+                    <Button Content="Fast Stream (m)" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Tag="m" Click="QuickCmd_Click" />
+                    <Button Content="Rain Base (b)" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Tag="b" Click="QuickCmd_Click" />
+                    <Button Content="Sort Now (s)" Style="{StaticResource EmeraldButton}" Tag="s" Click="QuickCmd_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Live Telemetry Strip (highlights Rain AO + Baseline + Δ + DO + IR + Prox + Lid) -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,12">
+            <UniformGrid Columns="5">
+                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="RAINDROP ANALOG (AO 1)" Style="{StaticResource SubtleOverline}" />
+                        <TextBlock Text="{Binding RainDiagnosticDetailText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#78D9EC" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="RAIN DIGITAL (DO 14)" Style="{StaticResource SubtleOverline}" />
+                        <TextBlock Text="{Binding RainDoText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#E8EAED" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="IR OBJECT (GPIO 42)" Style="{StaticResource SubtleOverline}" />
+                        <TextBlock Text="{Binding IrStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#E8EAED" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource InnerTileStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="METAL PROX (GPIO 3)" Style="{StaticResource SubtleOverline}" />
+                        <TextBlock Text="{Binding MetalStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#E8EAED" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource InnerTileStyle}">
+                    <StackPanel>
+                        <TextBlock Text="LID / TURNTABLE" Style="{StaticResource SubtleOverline}" />
+                        <TextBlock Text="{Binding LidStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#E8EAED" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding TurntableStatusText}" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" Foreground="#9AA0A6" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </Border>
+
+        <!-- Filter & Stream Toolbar -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,9" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox Content="Continuous Rain/Sensor Stream (m)" IsChecked="{Binding SerialMonitorContinuousStream}" Margin="0,0,16,0" />
+                    <CheckBox Content="Show Cam Frames" IsChecked="{Binding SerialMonitorShowCamFrames}" Margin="0,0,16,0" />
+                    <CheckBox Content="Pause Scroll" IsChecked="{Binding SerialMonitorPaused}" Margin="0,0,16,0" />
+                    <CheckBox Content="Auto-Scroll" IsChecked="{Binding SerialMonitorAutoScroll}" />
+                </StackPanel>
+
+                <Grid Grid.Column="2" Margin="0,0,10,0">
+                    <TextBox x:Name="PopoutFilterBox"
+                             Text="{Binding SerialMonitorFilterText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Filter console lines (e.g. RAIN, AO, IR, PROX, TX, ERR)" />
+                    <TextBlock Text="Filter (RAIN, AO, IR, PROX, ERR...)"
+                               IsHitTestVisible="False"
+                               FontSize="11.5"
+                               Foreground="#6F7682"
+                               Margin="12,0"
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=PopoutFilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal">
+                    <Button Content="Copy" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,8,0" Click="CopySerial_Click" />
+                    <Button Content="Clear" Style="{StaticResource GhostButton}" Padding="12,5" Click="ClearSerial_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Monospace Terminal Feed -->
+        <Border Grid.Row="3" Background="{StaticResource BgTerminalBrush}" BorderBrush="#2A303B" BorderThickness="1" CornerRadius="12" Padding="8">
+            <ListBox x:Name="SerialMonitorListBox"
+                     ItemsSource="{Binding FilteredSerialMonitorEntries}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     FontFamily="Cascadia Mono, Consolas"
+                     FontSize="12"
+                     VirtualizingPanel.ScrollUnit="Pixel"
+                     ScrollViewer.CanContentScroll="False"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="6,2" />
+                        <Setter Property="Margin" Value="0,1" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding FormattedLine}"
+                                   Foreground="{Binding Channel, Converter={StaticResource SerialBrush}}"
+                                   TextWrapping="NoWrap" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Quick Arduino Commands Strip -->
+        <WrapPanel Grid.Row="4" Margin="0,10,0,8">
+            <Button Content="p Status" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="p" Click="QuickCmd_Click" />
+            <Button Content="m Monitor" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="m" Click="QuickCmd_Click" />
+            <Button Content="b Rain Base" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="b" Click="QuickCmd_Click" />
+            <Button Content="s Sort" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="s" Click="QuickCmd_Click" />
+            <Button Content="o Open Lid" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="o" Click="QuickCmd_Click" />
+            <Button Content="l Close Lid" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="l" Click="QuickCmd_Click" />
+            <Button Content="a -10" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="a" Click="QuickCmd_Click" />
+            <Button Content="d +10" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="d" Click="QuickCmd_Click" />
+            <Button Content="q Go DRY" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="q" Click="QuickCmd_Click" />
+            <Button Content="w Go WET" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="w" Click="QuickCmd_Click" />
+            <Button Content="e Go METAL" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="e" Click="QuickCmd_Click" />
+            <Button Content="h Help" Style="{StaticResource ChipButton}" Margin="0,0,6,6" Tag="h" Click="QuickCmd_Click" />
+        </WrapPanel>
+
+        <!-- Command Input Bar -->
+        <Grid Grid.Row="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="120" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0" Margin="0,0,10,0">
+                <TextBox x:Name="SerialCommandInputBox"
+                         Text="{Binding SerialCommandInput, UpdateSourceTrigger=PropertyChanged}"
+                         FontFamily="Cascadia Mono, Consolas"
+                         FontSize="12.5"
+                         KeyDown="SerialCommandBox_KeyDown"
+                         ToolTip="Type Arduino/firmware command: p, m, b, s, o, l, a, d, z, c, 1, 2, 3, q, w, e, r, h, clear, jog 50, raw ..., or JSON {cmd:...}" />
+                <TextBlock Text="Type command (p, m, b, s, o, l, jog 25, raw ..., {json}) and press Enter"
+                           IsHitTestVisible="False"
+                           FontFamily="Cascadia Mono, Consolas"
+                           FontSize="12"
+                           Foreground="#6F7682"
+                           Margin="12,0"
+                           VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SerialCommandInputBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <Button Grid.Column="1" Content="Send Command" Style="{StaticResource PrimaryButton}" Click="SerialSend_Click" />
+        </Grid>
+    </Grid>
+</Window>
